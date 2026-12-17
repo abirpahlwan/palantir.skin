@@ -1,6 +1,7 @@
 .git/
 .gitignore
 .assetsignore
+config.js
 .env
 .env.*
 .dev.vars
