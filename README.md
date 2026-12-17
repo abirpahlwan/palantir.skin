@@ -16,6 +16,16 @@ Then open <http://localhost:8080>. To test on a phone, serve the folder over HTT
 
 There is no build step, no package manager and no runtime dependencies.
 
+## Deploy to Cloudflare Workers
+
+The repo includes an assets-only Worker config. From this folder:
+
+```bash
+npx wrangler deploy
+```
+
+`wrangler.toml` serves the project root as static assets and `.assetsignore` keeps `.git/`, `tools/`, `README.md` and the config file out of the deployment. Once deployed, the app is on HTTPS, so camera access and PWA install work on phones. `favicon.ico`, the SVG icon and the PNG app icons are all included.
+
 ## How it works
 
 1. **Camera** — `getUserMedia` requests the front camera only after the user taps the button. The stream is stopped as soon as a photo is taken.
@@ -38,10 +48,13 @@ All detection thresholds live in `SKIN_MODEL` at the top of `js/skin-model.js`. 
 | `js/app.js` | Camera lifecycle, capture, rendering, service worker |
 | `sw.js` | Offline app-shell cache |
 | `manifest.webmanifest` | PWA metadata and icons |
+| `favicon.ico` | Multi-resolution browser tab icon (16/32/48) |
 | `icons/` | SVG plus generated 192/512 PNG icons |
-| `tools/generate-icons.py` | Regenerates the PNG icons with no dependencies |
+| `tools/generate-icons.py` | Regenerates the PNG icons and favicon with no dependencies |
+| `wrangler.toml` | Assets-only Cloudflare Workers deployment config |
+| `.assetsignore` | Excludes dev files from the Worker asset upload |
 
-Regenerate icons with `python tools/generate-icons.py`.
+Regenerate all icons with `python tools/generate-icons.py`.
 
 ## Limitations
 

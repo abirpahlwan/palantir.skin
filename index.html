@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d12" />
+  <meta name="description" content="Take a photo of your skin and get an instant, on-device skin tone index. Photos never leave your device." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./favicon.ico" sizes="any" />
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <title>Skin Tone Reader</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="app">
+    <!-- INTRO -->
+    <section class="screen is-active" id="screen-intro" aria-labelledby="intro-title">
+      <div class="intro">
+        <div class="brand" aria-hidden="true">
+          <span class="brand-swatch" style="--c:#f3ddc4"></span>
+          <span class="brand-swatch" style="--c:#d9a276"></span>
+          <span class="brand-swatch" style="--c:#a96c47"></span>
+          <span class="brand-swatch" style="--c:#6b402c"></span>
+          <span class="brand-swatch" style="--c:#33201a"></span>
+        </div>
+        <h1 id="intro-title">Skin Tone Reader</h1>
+        <p class="lede">Take a photo of your skin. A tiny model running entirely on your device checks that skin is visible, then estimates a tone index.</p>
+
+        <ul class="feature-list">
+          <li><span aria-hidden="true">◎</span> On-device analysis</li>
+          <li><span aria-hidden="true">↯</span> Instant result</li>
+          <li><span aria-hidden="true">⌁</span> No photo upload</li>
+        </ul>
+
+        <button class="btn btn-primary" id="start-btn" type="button">Open camera</button>
+        <p class="fine-print">The camera is requested only when you tap the button. Everything is processed locally in your browser.</p>
+        <p class="notice" id="secure-note" role="status" hidden></p>
+      </div>
+    </section>
+
+    <!-- CAMERA -->
+    <section class="screen screen-camera" id="screen-camera" aria-labelledby="camera-title">
+      <h2 class="sr-only" id="camera-title">Camera</h2>
+      <video id="video" autoplay playsinline muted></video>
+      <div class="camera-ui">
+        <div class="camera-top">
+          <button class="icon-btn" id="close-camera-btn" type="button" aria-label="Close camera">✕</button>
+        </div>
+        <p class="camera-hint">Fill the frame with bare skin</p>
+        <button class="shutter" id="capture-btn" type="button" aria-label="Take photo"><span></span></button>
+        <p class="camera-foot">Lighting matters — even, natural light works best</p>
+      </div>
+    </section>
+
+    <!-- RESULT -->
+    <section class="screen" id="screen-result" aria-labelledby="result-title">
+      <div class="result-wrap">
+        <header class="result-head">
+          <h1 id="result-title">Result</h1>
+          <button class="text-btn" id="back-btn" type="button">← Home</button>
+        </header>
+
+        <div id="result-valid" hidden>
+          <article class="score-card">
+            <div class="score-top">
+              <div>
+                <p class="eyebrow">Tone index</p>
+                <p class="score"><span id="score-value">—</span><span class="score-max">/ 100</span></p>
+              </div>
+              <div class="swatch" id="swatch" role="img" aria-label="Representative skin colour"></div>
+            </div>
+            <p class="category" id="category">—</p>
+            <div class="scale">
+              <div class="scale-gradient" aria-hidden="true"></div>
+              <div class="scale-marker" id="scale-marker" aria-hidden="true"></div>
+            </div>
+            <div class="scale-labels"><span>Very light</span><span>Very dark</span></div>
+            <p class="scale-note">0 = very light · 100 = very dark</p>
+          </article>
+
+          <div class="stats">
+            <div class="stat"><span class="stat-label">Monk equivalent</span><strong id="monk">—</strong></div>
+            <div class="stat"><span class="stat-label">ITA</span><strong id="ita">—</strong></div>
+            <div class="stat"><span class="stat-label">Skin confidence</span><strong id="confidence">—</strong></div>
+          </div>
+
+          <details class="details">
+            <summary>How is this calculated?</summary>
+            <p>Detected skin pixels are converted to CIELAB colour. The Individual Typology Angle (ITA) — a measure used in cosmetic and dermatological research — is computed from lightness and yellowness, then mapped onto the 0–100 index. The Monk value is an approximate 1–10 equivalent.</p>
+          </details>
+        </div>
+
+        <div class="invalid-card" id="result-invalid" hidden>
+          <div class="invalid-icon" aria-hidden="true">⌁</div>
+          <h2>No skin detected</h2>
+          <p id="invalid-reason"></p>
+          <p class="fine-print">Try brighter, even light and fill more of the frame with bare skin.</p>
+        </div>
+
+        <div class="photo-preview">
+          <img id="photo" alt="The photo you just took" />
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-primary" id="retake-btn" type="button">Take another photo</button>
+          <button class="btn btn-ghost" id="home-btn" type="button">Home</button>
+        </div>
+
+        <p class="disclaimer">For cosmetic and educational use. Not a medical device. Lighting, camera settings and makeup affect results.</p>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
