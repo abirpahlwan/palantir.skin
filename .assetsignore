@@ -1,6 +1,12 @@
 .git/
 .gitignore
 .assetsignore
+.env
+.env.*
+.dev.vars
+.dev.vars.*
 README.md
+supabase/
 tools/
+worker.js
 wrangler.toml

@@ -36,6 +36,7 @@
         </ul>
 
         <button class="btn btn-primary" id="start-btn" type="button">Open camera</button>
+        <p class="usage-note" id="usage-note">3 free scans a day</p>
         <p class="fine-print">The camera is requested only when you tap the button. Everything is processed locally in your browser.</p>
         <p class="notice" id="secure-note" role="status" hidden></p>
       </div>
@@ -114,6 +115,36 @@
     </section>
   </main>
 
+  <div class="modal-backdrop" id="usage-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="limit-title">
+      <div id="modal-limit">
+        <p class="modal-eyebrow">Daily limit</p>
+        <h2 id="limit-title">That's your 3 free scans today</h2>
+        <p class="modal-text">You get 3 free scans a day. Watch a short ad to unlock one more, or come back tomorrow.</p>
+        <div class="modal-actions">
+          <button class="btn btn-primary" id="watch-ad-btn" type="button">Watch ad to continue</button>
+          <button class="btn btn-ghost" id="later-btn" type="button">Maybe later</button>
+        </div>
+        <p class="fine-print">Your free scans reset at midnight on this device.</p>
+      </div>
+
+      <div id="modal-ad" hidden>
+        <p class="modal-eyebrow">Advertisement</p>
+        <h2 id="ad-title">A short ad, then you're in</h2>
+        <div class="ad-slot" id="ad-slot">
+          <span class="ad-badge">Ad</span>
+          <p class="ad-placeholder">Your ad appears here</p>
+          <p class="ad-hint" id="ad-hint">Continue in 5s</p>
+        </div>
+        <button class="btn btn-primary" id="ad-continue-btn" type="button" disabled>Continue to camera</button>
+        <p class="fine-print">Placeholder ad — swap this slot for your ad network's SDK or embed code.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="app-toast" role="alert" hidden></div>
+
+  <script src="./config.js"></script>
   <script type="module" src="./js/app.js"></script>
 </body>
 </html>
