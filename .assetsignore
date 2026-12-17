@@ -1,4 +1,6 @@
 .git/
+.agents/
+.wrangler/
 .gitignore
 .assetsignore
 d1/

@@ -9,7 +9,7 @@ binding = "ASSETS"
 [[d1_databases]]
 binding = "DB"
 database_name = "palantir-skin"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "57a41cb2-a5de-44e9-add2-cfd934d2762f"
 
 [observability]
 enabled = true
