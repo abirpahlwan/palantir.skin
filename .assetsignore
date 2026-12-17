@@ -1,13 +1,9 @@
 .git/
 .gitignore
 .assetsignore
-config.js
-.env
-.env.*
-.dev.vars
-.dev.vars.*
+d1/
 README.md
-supabase/
+PLAN.md
 tools/
 worker.js
 wrangler.toml

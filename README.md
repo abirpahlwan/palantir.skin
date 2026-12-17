@@ -2,7 +2,7 @@
 
 A small installable PWA with one job: ask for camera access, take a photo of skin, verify that skin is actually visible, and return a fine-grained tone index from **0 (very light) to 100 (very dark)**.
 
-Everything runs in the browser. The photo is never uploaded — only anonymous usage counters are synced to Supabase.
+The photo never leaves the device. Only anonymous usage counters are stored, in a Cloudflare D1 database.
 
 ## Run it
 
@@ -12,35 +12,41 @@ Camera access requires a secure context. `localhost` counts as secure, so:
 python -m http.server 8080
 ```
 
-Then open <http://localhost:8080>. To test on a phone, serve the folder over HTTPS (or use an HTTPS tunnel such as `cloudflared`/`ngrok`), then use the browser's **Add to Home Screen** / **Install app** option.
+Then open <http://localhost:8080>. Note that usage counters live behind the Worker API, so the full flow needs `npx wrangler dev` or a deployed Worker; a plain static server loads the UI but cannot record scans.
 
-There is no build step or package manager. The Supabase JS client is loaded from a CDN at runtime.
+There is no build step, package manager or external runtime dependency. See [PLAN.md](./PLAN.md) for planned optional registration.
 
-## Supabase setup
+## Cloudflare setup
 
-1. Create a Supabase project and enable **Authentication → Providers → Anonymous Sign-Ins**.
-2. Run `supabase/schema.sql` in the SQL editor. It creates the `guest_sessions` table with Row Level Security so each anonymous user can only access their own row.
-3. Get the two values from **Project Settings → API**:
-   - `SUPABASE_URL` — e.g. `https://abcdefgh.supabase.co`
-   - `SUPABASE_ANON_KEY` — the anon/public key (not the service-role key)
+1. Create the D1 database:
 
-For local development, copy `.dev.vars.example` to `.dev.vars` and fill in both values. If you instead serve the folder with `python -m http.server`, put them directly in `config.js`, which is the static fallback that the Worker overrides at deploy time.
+   ```bash
+   npx wrangler d1 create palantir-skin
+   ```
 
-## Deploy to Cloudflare Workers
+2. Copy the returned `database_id` into the `[[d1_databases]]` block of `wrangler.toml`, replacing `REPLACE_WITH_D1_DATABASE_ID`.
 
-`worker.js` serves `/config.js` from the Worker environment and forwards everything else to the static assets. `.assetsignore` keeps Git data, env files, SQL, tooling and the README out of the upload.
+3. Apply the schema locally and remotely:
 
-```bash
-npx wrangler secret put SUPABASE_URL
-npx wrangler secret put SUPABASE_ANON_KEY
-npx wrangler deploy
-```
+   ```bash
+   npx wrangler d1 execute palantir-skin --local --file=./d1/schema.sql
+   npx wrangler d1 execute palantir-skin --remote --file=./d1/schema.sql
+   ```
 
-Use `npx wrangler dev` to test locally with `.dev.vars`. Once deployed the app is on HTTPS, so camera access and PWA install work on phones. `favicon.ico`, the SVG icon and the PNG app icons are all included.
+4. Run and deploy:
+
+   ```bash
+   npx wrangler dev
+   npx wrangler deploy
+   ```
+
+`.assetsignore` keeps Git data, SQL, tooling, the Worker source and docs out of the asset upload. Once deployed the app is on HTTPS, so camera access and PWA install work on phones. `favicon.ico`, the SVG icon and the PNG app icons are all included.
+
+No pooler is needed: the Worker talks to D1 through a native binding, and the browser only calls the Worker's JSON API.
 
 ## Free scan limit
 
-3 free scans per day per guest session. A device UUID is stored in localStorage and the anonymous Supabase Auth session is persisted by the client. On the 4th attempt the app explains the daily limit and offers a placeholder ad; watching it grants one extra scan. Supabase is authoritative — if it cannot be reached, the scan is refused.
+3 free scans per day per guest session. A device UUID is stored in localStorage and sent to the Worker as `X-Device-Id`; all counters live in D1, so the client cannot grant itself extra scans. On the 4th attempt the app explains the daily limit and offers a placeholder ad; watching it grants one extra scan. Network access is required by design — if the API cannot be reached, the scan is refused.
 
 ## How it works
 
@@ -50,31 +56,37 @@ Use `npx wrangler dev` to test locally with `.dev.vars`. Once deployed the app i
 
 The selected swatch is the median detected skin colour, converted back to sRGB.
 
+## API
+
+| Endpoint | Method | Purpose |
+| --- | --- | --- |
+| `/api/session` | GET | Current scan count, ad unlocks and remaining scans for `X-Device-Id` |
+| `/api/scan` | POST | Atomically record one successful scan |
+| `/api/ad-unlock` | POST | Atomically grant one extra scan after an ad |
+
 ## Tuning
 
-All detection thresholds live in `SKIN_MODEL` at the top of `js/skin-model.js`. The ITA-to-index mapping lives in `TONE_ANCHORS` in the same file. Change those two blocks to adjust sensitivity or rescale the output (for example to 0–1000).
+All detection thresholds live in `SKIN_MODEL` at the top of `js/skin-model.js`. The ITA-to-index mapping lives in `TONE_ANCHORS` in the same file. Change those two blocks to adjust sensitivity or rescale the output (for example to 0–1000). The daily limit is `FREE_SCANS_PER_DAY` in both `worker.js` and `js/guest-session.js`.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | The three screens (intro, camera, result) |
+| `index.html` | The three screens (intro, camera, result) and the limit/ad modal |
 | `styles.css` | Responsive dark UI |
 | `js/skin-model.js` | Skin detector + CIELAB/ITA tone estimator |
 | `js/app.js` | Camera lifecycle, capture, rendering, daily limit UI |
-| `js/guest-session.js` | Supabase anonymous auth, device ID and usage counters |
-| `config.js` | Static config fallback, overridden by the Worker |
+| `js/guest-session.js` | Browser client for the Worker session API |
 | `sw.js` | Offline app-shell cache |
 | `manifest.webmanifest` | PWA metadata and icons |
 | `favicon.ico` | Multi-resolution browser tab icon (16/32/48) |
 | `icons/` | SVG plus generated 192/512 PNG icons |
 | `tools/generate-icons.py` | Regenerates the PNG icons and favicon with no dependencies |
-| `worker.js` | Injects Supabase config and serves static assets |
-| `wrangler.toml` | Cloudflare Workers deployment config |
-| `.dev.vars.example` | Template for local Supabase credentials |
-| `.gitignore` | Keeps secrets out of git |
+| `worker.js` | Session API + static asset serving |
+| `wrangler.toml` | Cloudflare Workers and D1 config |
+| `d1/schema.sql` | Guest session table schema |
 | `.assetsignore` | Excludes dev files from the Worker asset upload |
-| `supabase/schema.sql` | Guest session table and Row Level Security policies |
+| `PLAN.md` | Roadmap, including optional registration |
 
 Regenerate all icons with `python tools/generate-icons.py`.
 
@@ -83,5 +95,6 @@ Regenerate all icons with `python tools/generate-icons.py`.
 - A colour model cannot distinguish skin from a skin-coloured wall or wooden surface; framing matters. For stronger rejection, add a face-detection step (e.g. MediaPipe Face Detection) before the colour analysis.
 - Lighting, white balance, makeup and exposure shift the result. The app is intended for cosmetic/educational use, not medical diagnosis.
 - The Monk equivalent is an approximation derived from the tone index, not a direct Monk scale annotation.
-- Network access is required by design: if Supabase cannot be reached, the camera will not open and a scan is not granted.
+- `X-Device-Id` is a bearer-style identifier: anyone with a device UUID can read or change that device's counters. Add a signed cookie before treating it as real authentication.
+
 # palantir.skin

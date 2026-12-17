@@ -3,7 +3,6 @@ import {
   getUsage,
   recordScan,
   grantAdScan,
-  isConfigured,
   FREE_SCANS_PER_DAY,
 } from './guest-session.js';
 
@@ -217,11 +216,6 @@ function startAdCountdown() {
 }
 
 async function requestCamera() {
-  if (!isConfigured()) {
-    showError('Supabase is not configured. Add your credentials to continue.');
-    return;
-  }
-
   const buttons = [$('start-btn'), $('retake-btn')];
   buttons.forEach((button) => { button.disabled = true; });
 
@@ -286,13 +280,9 @@ if (!window.isSecureContext) {
   $('secure-note').textContent = 'Camera access needs HTTPS or localhost. Serve this folder over a local web server.';
 }
 
-if (!isConfigured()) {
-  $('usage-note').textContent = 'Supabase not configured';
-} else {
-  checkUsage().catch((error) => {
-    showError(`Could not reach Supabase: ${error.message}`);
-  });
-}
+checkUsage().catch((error) => {
+  showError(`Could not reach the server: ${error.message}`);
+});
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

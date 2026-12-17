@@ -1,4 +1,4 @@
-const CACHE_NAME = 'skin-tone-reader-v2';
+const CACHE_NAME = 'skin-tone-reader-v3';
 
 const APP_SHELL = [
   './',
@@ -36,12 +36,6 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-
-  // Config is injected per deployment by the Worker; never cache it.
-  if (url.pathname.endsWith('/config.js')) {
-    event.respondWith(fetch(event.request));
-    return;
-  }
 
   event.respondWith(
     caches.match(event.request).then((cached) => {
